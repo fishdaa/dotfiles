@@ -1,0 +1,27 @@
+auth        include      system-auth
+auth        optional     pam_gnome_keyring.so
+
+account     include      system-auth
+
+password    include      system-auth
+password    optional     pam_gnome_keyring.so use_authtok
+
+# pam_selinux is not part of system-auth; every login service that opens a user
+# session brings its own, and a display manager is no exception. Without it the
+# session keeps greetd's own xdm_t domain instead of transitioning to the user's
+# context, and SELinux then refuses to let it start its own user units:
+#
+#   avc: denied { start } for path="/usr/lib/systemd/user/niri.service"
+#        scontext=system_u:system_r:xdm_t tcontext=...:systemd_unit_file_t
+#
+# The desktop dies immediately and the greeter reappears, which reads like a
+# rejected password but happens well after authentication has succeeded.
+#
+# Ordering matters and matches /etc/pam.d/login and /etc/pam.d/sddm: close must
+# be the first session rule, and open must precede every module that has to run
+# in the user's own context.
+session     required     pam_selinux.so close
+session     required     pam_loginuid.so
+session     required     pam_selinux.so open
+session     include      system-auth
+session     optional     pam_gnome_keyring.so auto_start

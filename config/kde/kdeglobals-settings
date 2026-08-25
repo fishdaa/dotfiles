@@ -1,0 +1,26 @@
+
+[General]
+XftAntialias=true
+XftHintStyle=hintslight
+XftSubPixel=rgb
+fixed=Fira Code,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+font=Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Adwaita Sans,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+
+[Icons]
+Theme=Papirus-Dark
+
+# KColorSchemeManager, which KDE Frameworks applications instantiate at
+# startup, reads the scheme to apply from this key. The value is the base name
+# of the .colors file in /usr/share/color-schemes, not the scheme's display
+# name. Without it those applications ignore every other colour setting and
+# fall back to their compiled-in light Breeze palette.
+[UiSettings]
+ColorScheme=CatppuccinMocha
+
+[KDE]
+LookAndFeelPackage=
+SingleClick=true
+widgetStyle=Fusion

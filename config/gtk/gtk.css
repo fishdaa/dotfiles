@@ -1,0 +1,55 @@
+/* Catppuccin Mocha accents for GTK applications. */
+window {
+  background-color: #1e1e2e;
+  color: #cdd6f4;
+}
+
+button {
+  color: #cdd6f4;
+  background-color: #313244;
+  border-color: #585b70;
+}
+
+button:hover,
+button:focus {
+  background-color: #45475a;
+  border-color: #b4befe;
+}
+
+entry,
+textview,
+treeview,
+list,
+row {
+  color: #cdd6f4;
+  background-color: #1e1e2e;
+}
+
+entry:focus,
+textview:focus {
+  border-color: #cba6f7;
+}
+
+selection,
+*:selected {
+  background-color: #45475a;
+  color: #cdd6f4;
+}
+
+/* GTK joins stackswitcher buttons (e.g. GNOME System Monitor's Resources /
+   Processes / File Systems tabs) into one flush-edged bar by default. Give
+   each button its own rounded corners and a gap instead. */
+stackswitcher > button {
+  margin: 0 3px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+stackswitcher > button:first-child {
+  margin-left: 0;
+}
+
+stackswitcher > button:last-child {
+  margin-right: 0;
+}

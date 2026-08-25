@@ -1,0 +1,28 @@
+[Unit]
+Description=Create and activate the fallback disk swap file
+# /swapfile lives on the root filesystem, which the initrd already mounted
+# before systemd starts, so this needs no ordering against local-fs.target.
+# Requiring it anyway created a real cycle: local-fs.target pulls in
+# tmp.mount, which systemd orders After=swap.target by default, and this
+# unit was Before=swap.target -- local-fs -> tmp.mount -> swap.target -> us
+# -> local-fs. systemd breaks cycles by dropping an edge and racing units,
+# which left dbus-broker starting late enough to blank the desktop session.
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Conflicts=shutdown.target
+Before=swap.target shutdown.target
+# On live media, / is the tmpfs-backed OverlayFS writable layer, not a real
+# disk: writing a 4G swapfile there eats most of the /run budget the
+# 91desktop-live-overlay dracut module just fought to enlarge, and a
+# persistent disk swapfile makes no sense on ephemeral live media anyway
+# (zram already covers live-session swap). Same idiom livesys.service uses
+# to gate itself to live boots, inverted.
+ConditionKernelCommandLine=!rd.live.image
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/desktop-swapfile
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

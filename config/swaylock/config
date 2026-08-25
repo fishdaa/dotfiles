@@ -1,0 +1,13 @@
+ignore-empty-password
+show-failed-attempts
+clock
+indicator
+indicator-radius=100
+indicator-thickness=7
+color=1e1e2eff
+inside-color=1e1e2eff
+ring-color=89b4faff
+key-hl-color=a6e3a1ff
+line-color=00000000
+separator-color=00000000
+text-color=cdd6f4ff

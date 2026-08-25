@@ -1,0 +1,12 @@
+[Unit]
+Description=Select the graphical greeter virtual terminal
+Requires=greetd.service
+After=greetd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/chvt 1
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target

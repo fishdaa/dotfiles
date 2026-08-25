@@ -1,0 +1,36 @@
+# ReGreet preset. ReGreet remembers the last authenticated user and
+# session; the bundled session directory contains only Niri.
+skip_selection = true
+
+[background]
+path = "/usr/share/backgrounds/desktop/midnight-arcs.png"
+fit = "Cover"
+
+[env]
+XDG_CURRENT_DESKTOP = "niri"
+XDG_SESSION_TYPE = "wayland"
+GTK_THEME = "Adwaita:dark"
+XCURSOR_THEME = "Bibata-Modern-Ice"
+XCURSOR_SIZE = "24"
+
+[GTK]
+application_prefer_dark_theme = true
+cursor_theme_name = "Bibata-Modern-Ice"
+cursor_blink = true
+font_name = "Sans 11"
+icon_theme_name = "Papirus-Dark"
+theme_name = "Adwaita"
+
+[commands]
+reboot = ["systemctl", "reboot"]
+poweroff = ["systemctl", "poweroff"]
+
+[appearance]
+greeting_msg = "Welcome to Fedora"
+
+[widget.clock]
+# Pango markup: sizes are in 1024ths of a point (61440 = 60pt, 13312 = 13pt),
+# which every Pango version understands, unlike the newer "60pt" syntax.
+format = "<span face='Fira Code' size='61440' letter_spacing='-2048'>%H:%M</span>\n<span face='Fira Code' size='13312' foreground='#a6adc8'>%A, %-d %B</span>"
+resolution = "10s"
+label_width = 0

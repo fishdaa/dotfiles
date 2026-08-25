@@ -1,0 +1,146 @@
+// Custom niri bindings. The compositor's standard defaults remain available
+// where the system does not override them.
+
+// The top-left hot corner (toggle overview on mouse hover) is on by default
+// since niri 25.05 unless explicitly disabled here.
+gestures {
+    hot-corners {
+        off
+    }
+}
+
+animations {
+    workspace-switch {
+        spring damping-ratio=1.0 stiffness=1400 epsilon=0.0001
+    }
+    window-open {
+        duration-ms 100
+        curve "ease-out-expo"
+    }
+    window-close {
+        duration-ms 90
+        curve "ease-out-quad"
+    }
+    horizontal-view-movement {
+        spring damping-ratio=1.0 stiffness=1200 epsilon=0.0001
+    }
+    window-movement {
+        spring damping-ratio=1.0 stiffness=1200 epsilon=0.0001
+    }
+    window-resize {
+        spring damping-ratio=1.0 stiffness=1200 epsilon=0.0001
+    }
+    overview-open-close {
+        spring damping-ratio=1.0 stiffness=1200 epsilon=0.0001
+    }
+}
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+// Paint the compositor's own background in the greeter's base colour so the
+// first frame after login matches the login screen instead of flashing black
+// while swaybg and Noctalia start.
+layout {
+    background-color "#1e1e2e"
+}
+
+// Start desktop helpers after Niri has created the Wayland session.
+spawn-at-startup "swaybg" "-i" "/usr/share/backgrounds/desktop/midnight-arcs.png" "-m" "fill"
+spawn-at-startup "noctalia" "-d"
+spawn-at-startup "/usr/local/bin/desktop-noctalia-lockscreen"
+// Lock through Noctalia so idle, sleep, and Super+L all show the same styled
+// lock screen; swaylock stays as the fallback if the shell is not running.
+spawn-at-startup "swayidle" "-w" "timeout" "900" "noctalia msg session lock || swaylock --config /etc/desktop/swaylock.conf" "before-sleep" "noctalia msg session lock || swaylock --config /etc/desktop/swaylock.conf"
+
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+// Steam's notification toasts don't run through the standard notification
+// daemon; niri would otherwise float them in the center of the screen. This
+// is niri's own documented fix (Application-Issues.md), moved to a corner.
+window-rule {
+    match app-id="steam" title=r#"^notificationtoasts_\d+_desktop$"#
+    default-floating-position x=10 y=10 relative-to="bottom-right"
+}
+
+// Maximizing a window only fills its column, and new columns default to half
+// the screen width (see default-column-width above), so these also need a
+// full-width column or they render as a "maximized" half-screen window.
+window-rule {
+    match app-id=r#"^google-chrome$"#
+    match app-id="code"
+    match app-id="org.kde.dolphin"
+    open-maximized true
+    default-column-width { proportion 1.0; }
+}
+
+binds {
+    // Shortcut reference
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // Retain useful niri defaults.
+    Mod+T hotkey-overlay-title="Open Terminal" { spawn "alacritty"; }
+    Mod+O repeat=false { toggle-overview; }
+    Mod+Down { focus-window-down; }
+    Mod+Up { focus-window-up; }
+    Mod+J { focus-window-down; }
+    Mod+K { focus-window-up; }
+
+    // Application shortcuts
+    Super+D hotkey-overlay-title="Open Noctalia Launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Super+S hotkey-overlay-title="Open Noctalia Control Center" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
+    Super+Shift+O hotkey-overlay-title="Open Noctalia Settings" { spawn "noctalia" "msg" "settings-toggle"; }
+    Super+Shift+W hotkey-overlay-title="Choose Wallpaper" { spawn "noctalia" "msg" "panel-toggle" "wallpaper"; }
+    Super+V hotkey-overlay-title="Open Clipboard History" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
+    Super+Shift+Q hotkey-overlay-title="Open Session Menu" { spawn "noctalia" "msg" "panel-toggle" "session"; }
+    Super+E hotkey-overlay-title="Open File Manager" { spawn "dolphin"; }
+    Super+L hotkey-overlay-title="Lock Screen" { spawn-sh "noctalia msg session lock || swaylock --config /etc/desktop/swaylock.conf"; }
+    Super+Q hotkey-overlay-title="Close Window" { close-window; }
+    Super+F hotkey-overlay-title="Toggle Fullscreen" { fullscreen-window; }
+    Super+M hotkey-overlay-title="Maximize Window" { maximize-window-to-edges; }
+    Ctrl+Shift+Escape hotkey-overlay-title="Open System Monitor" { spawn "gnome-system-monitor"; }
+    Super+Escape hotkey-overlay-title="Open Power Menu" { spawn "noctalia" "msg" "panel-toggle" "session"; }
+
+    // Wrapped horizontal navigation: last -> first and first -> last.
+    Super+Right { focus-column-right-or-first; }
+    Super+Left { focus-column-left-or-last; }
+
+    // Alt+Tab-style recent-window switching.
+    Alt+Tab repeat=false { focus-window-previous; }
+
+    // Workspace travel and moving the focused window.
+    // Wraps last -> first / first -> last per monitor; niri's own
+    // focus-workspace-down/up stop at the ends instead. See
+    // desktop-workspace-cycle.py.
+    Super+Page_Down hotkey-overlay-title="Next Workspace (wraps)" { spawn "desktop-workspace-cycle" "down"; }
+    Super+Page_Up hotkey-overlay-title="Previous Workspace (wraps)" { spawn "desktop-workspace-cycle" "up"; }
+    Super+1 { focus-workspace 1; }
+    Super+2 { focus-workspace 2; }
+    Super+3 { focus-workspace 3; }
+    Super+4 { focus-workspace 4; }
+    Super+5 { focus-workspace 5; }
+    Super+6 { focus-workspace 6; }
+    Super+7 { focus-workspace 7; }
+    Super+8 { focus-workspace 8; }
+    Super+9 { focus-workspace 9; }
+    Super+Shift+1 { move-window-to-workspace 1; }
+    Super+Shift+2 { move-window-to-workspace 2; }
+    Super+Shift+3 { move-window-to-workspace 3; }
+    Super+Shift+4 { move-window-to-workspace 4; }
+    Super+Shift+5 { move-window-to-workspace 5; }
+    Super+Shift+6 { move-window-to-workspace 6; }
+    Super+Shift+7 { move-window-to-workspace 7; }
+    Super+Shift+8 { move-window-to-workspace 8; }
+    Super+Shift+9 { move-window-to-workspace 9; }
+
+    // Area screenshot.
+    Super+Shift+S hotkey-overlay-title="Annotate Screenshot" { spawn-sh "mkdir -p ~/Pictures/Screenshots; grim -g \"$(slurp)\" - | satty --filename - --output-filename ~/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png --early-exit save --copy-command wl-copy"; }
+
+    // Hardware media and brightness keys work while the screen is locked.
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
+    XF86AudioMute allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "set" "+10%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "10%-"; }
+}

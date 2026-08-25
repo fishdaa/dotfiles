@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# Provision the niri/noctalia desktop on top of a stock Fedora Minimal
+# install. Run as root on the target machine after a normal, unmodified
+# Anaconda install:
+#
+#   curl -fsSL https://raw.githubusercontent.com/fishdaa/dotfiles/main/install.sh | sudo bash
+#
+# Idempotent: safe to re-run after pulling config changes.
+set -euo pipefail
+
+ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+TARGET_USER=${TARGET_USER:-${SUDO_USER:-}}
+
+if [[ $EUID -ne 0 ]]; then
+    echo "Run as root, for example: sudo $0" >&2
+    exit 1
+fi
+if [[ -z "$TARGET_USER" ]]; then
+    echo "Could not determine the target user; set TARGET_USER=<name>" >&2
+    exit 1
+fi
+target_home=$(getent passwd "$TARGET_USER" | cut -d: -f6)
+[[ -n "$target_home" && -d "$target_home" ]] || {
+    echo "No home directory found for $TARGET_USER" >&2
+    exit 1
+}
+
+echo "==> Installing packages"
+dnf -y install $(grep -v '^#' "$ROOT_DIR/packages.txt")
+
+echo "==> Building ReGreet"
+regreet_binary=$(mktemp)
+trap 'rm -f "$regreet_binary"' EXIT
+"$ROOT_DIR/scripts/build-regreet.sh" "$regreet_binary"
+install -D -m 0755 "$regreet_binary" /usr/local/bin/regreet
+
+echo "==> Installing system configuration"
+mkdir -p /etc/greetd /etc/desktop /etc/niri /etc/pam.d /usr/local/bin \
+    /usr/lib/systemd/system /usr/share/wayland-sessions \
+    /etc/xdg/qt6ct/colors /usr/share/color-schemes /usr/share/backgrounds/desktop
+
+install -D -m 0644 "$ROOT_DIR/config/greetd/config.toml" /etc/greetd/config.toml
+install -D -m 0644 "$ROOT_DIR/config/greetd/regreet.toml" /etc/greetd/regreet.toml
+install -D -m 0644 "$ROOT_DIR/config/greetd/regreet.css" /etc/greetd/regreet.css
+install -D -m 0755 "$ROOT_DIR/config/greetd/greeter-session.sh" /usr/local/bin/desktop-greeter-session
+install -D -m 0755 "$ROOT_DIR/config/greetd/desktop-preload.sh" /usr/local/bin/desktop-preload
+install -D -m 0644 "$ROOT_DIR/config/wayland-sessions/niri.desktop" /usr/share/wayland-sessions/niri.desktop
+rm -f /usr/share/wayland-sessions/sway.desktop
+install -D -m 0755 "$ROOT_DIR/config/niri/session" /usr/local/bin/niri-session
+install -D -m 0644 "$ROOT_DIR/config/niri/config.kdl" /etc/niri/config.kdl
+install -D -m 0755 "$ROOT_DIR/config/niri/desktop-workspace-cycle.py" /usr/local/bin/desktop-workspace-cycle
+install -D -m 0755 "$ROOT_DIR/config/noctalia/desktop-noctalia-lockscreen.py" /usr/local/bin/desktop-noctalia-lockscreen
+install -D -m 0644 "$ROOT_DIR/config/swaylock/config" /etc/desktop/swaylock.conf
+install -D -m 0644 "$ROOT_DIR/config/pam.d/swaylock" /etc/pam.d/swaylock
+install -D -m 0644 "$ROOT_DIR/config/pam.d/greetd" /etc/pam.d/greetd
+install -D -m 0644 "$ROOT_DIR/config/systemd/desktop-swapfile.service" /usr/lib/systemd/system/desktop-swapfile.service
+install -D -m 0755 "$ROOT_DIR/config/systemd/desktop-swapfile.sh" /usr/local/bin/desktop-swapfile
+install -D -m 0644 "$ROOT_DIR/config/systemd/desktop-greeter-vt.service" /usr/lib/systemd/system/desktop-greeter-vt.service
+
+install -D -m 0644 "$ROOT_DIR/config/qt6ct/colors/Catppuccin-Mocha.conf" /etc/xdg/qt6ct/colors/Catppuccin-Mocha.conf
+install -D -m 0644 "$ROOT_DIR/config/kde/CatppuccinMocha.colors" /usr/share/color-schemes/CatppuccinMocha.colors
+cat "$ROOT_DIR/config/kde/CatppuccinMocha.colors" "$ROOT_DIR/config/kde/kdeglobals-settings" > /etc/xdg/kdeglobals
+chmod 0644 /etc/xdg/kdeglobals
+
+install -D -m 0644 "$ROOT_DIR/config/wallpaper.svg" /usr/share/backgrounds/desktop.svg
+for wp in "$ROOT_DIR"/config/wallpapers/*; do
+    install -D -m 0644 "$wp" "/usr/share/backgrounds/desktop/$(basename "$wp")"
+done
+
+echo "==> Installing user configuration for $TARGET_USER ($target_home)"
+user_gid=$(id -g "$TARGET_USER")
+install_user_config() {
+    local src=$1 dest=$2
+    install -D -m 0644 "$src" "$target_home/$dest"
+    chown "$TARGET_USER:$user_gid" "$target_home/$dest"
+}
+install_user_config "$ROOT_DIR/config/noctalia/config.toml" .config/noctalia/config.toml
+install_user_config "$ROOT_DIR/config/alacritty/alacritty.toml" .config/alacritty/alacritty.toml
+install_user_config "$ROOT_DIR/config/qt6ct/qt6ct.conf" .config/qt6ct/qt6ct.conf
+install_user_config "$ROOT_DIR/config/qt6ct/colors/Catppuccin-Mocha.conf" .config/qt6ct/colors/Catppuccin-Mocha.conf
+install_user_config "$ROOT_DIR/config/gtk/gtk.css" .config/gtk-3.0/gtk.css
+install_user_config "$ROOT_DIR/config/gtk/gtk.css" .config/gtk-4.0/gtk.css
+install -D -m 0644 /dev/null "$target_home/.local/state/noctalia/.setup-complete"
+chown "$TARGET_USER:$user_gid" "$target_home/.local/state/noctalia/.setup-complete"
+runuser -u "$TARGET_USER" -- env HOME="$target_home" XDG_CONFIG_HOME="$target_home/.config" \
+    LC_ALL=en_US.UTF-8 xdg-user-dirs-update
+
+echo "==> Installing CachyOS kernel (Fedora kernel stays installed as fallback)"
+fedora_version=$(rpm -E %fedora)
+curl -fsSL "https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos/repo/fedora-${fedora_version}/bieszczaders-kernel-cachyos-fedora-${fedora_version}.repo" \
+    -o /etc/yum.repos.d/kernel-cachyos.repo || true
+dnf -y install kernel-cachyos || echo "CachyOS kernel unavailable; Fedora kernel remains the boot kernel"
+
+echo "==> Installing Google Chrome"
+cat > /etc/yum.repos.d/google-chrome.repo <<'REPO'
+[google-chrome]
+name=google-chrome
+baseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://dl.google.com/linux/linux_signing_key.pub
+REPO
+dnf -y install google-chrome-stable || echo "Google Chrome install failed"
+
+mkdir -p /etc/opt/chrome/policies/managed
+cat > /etc/opt/chrome/policies/managed/catppuccin-theme.json <<'CHROMEPOLICY'
+{
+    "ExtensionInstallForcelist": [
+        "bkkmolkhemgaeaeggcmfbghljjjoofoh;https://clients2.google.com/service/update2/crx"
+    ]
+}
+CHROMEPOLICY
+
+echo "==> Installing VS Code"
+rpm --import https://packages.microsoft.com/keys/microsoft.asc
+cat > /etc/yum.repos.d/vscode.repo <<'REPO'
+[code]
+name=Visual Studio Code
+baseurl=https://packages.microsoft.com/yumrepos/vscode
+enabled=1
+gpgcheck=1
+gpgkey=https://packages.microsoft.com/keys/microsoft.asc
+REPO
+dnf -y install code || echo "VS Code install failed"
+
+echo "==> Installing Docker CE"
+curl -fsSL https://download.docker.com/linux/fedora/docker-ce.repo \
+    -o /etc/yum.repos.d/docker-ce.repo
+dnf -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin || \
+    echo "Docker CE install failed"
+systemctl enable docker.service
+if ! id -nG "$TARGET_USER" | grep -qw docker; then
+    usermod -aG docker "$TARGET_USER"
+fi
+
+echo "==> Installing fnm (Node.js version manager) for $TARGET_USER"
+curl -fsSL "https://github.com/Schniz/fnm/releases/download/v1.39.0/fnm-linux.zip" \
+    -o /tmp/fnm-linux.zip
+unzip -q -o /tmp/fnm-linux.zip -d /usr/local/bin
+chmod 0755 /usr/local/bin/fnm
+rm -f /tmp/fnm-linux.zip
+if ! grep -q 'fnm env' "$target_home/.bashrc" 2>/dev/null; then
+    cat >> "$target_home/.bashrc" <<'FNMRC'
+
+# fnm (Node.js version manager)
+export FNM_DIR="$HOME/.local/share/fnm"
+eval "$(/usr/local/bin/fnm env --use-on-cd --shell bash)"
+FNMRC
+    chown "$TARGET_USER:$user_gid" "$target_home/.bashrc"
+fi
+runuser -u "$TARGET_USER" -- env FNM_DIR="$target_home/.local/share/fnm" /usr/local/bin/fnm install 24 || \
+    echo "fnm Node 24 install failed; $TARGET_USER can run 'fnm install 24' later"
+runuser -u "$TARGET_USER" -- env FNM_DIR="$target_home/.local/share/fnm" /usr/local/bin/fnm default 24 || true
+
+echo "==> Installing satty (screenshot annotation)"
+satty_tmp=$(mktemp -d)
+curl -fsSL "https://github.com/gabm/Satty/releases/download/v0.22.0/satty-x86_64-unknown-linux-gnu.tar.gz" \
+    -o "$satty_tmp/satty.tar.gz"
+tar -xzf "$satty_tmp/satty.tar.gz" -C "$satty_tmp"
+install -m 0755 "$satty_tmp/satty" /usr/local/bin/satty
+install -m 0644 "$satty_tmp/satty.desktop" /usr/share/applications/satty.desktop
+install -D -m 0644 "$satty_tmp/assets/satty.svg" /usr/share/icons/hicolor/scalable/apps/satty.svg
+rm -rf "$satty_tmp"
+
+echo "==> Installing GTK theme and cursor theme"
+theme_tmp=$(mktemp -d)
+curl -fsSL "https://github.com/catppuccin/gtk/releases/download/v1.0.0-rc1/catppuccin-mocha-blue-standard+default.zip" \
+    -o "$theme_tmp/catppuccin-gtk.zip"
+unzip -q -o "$theme_tmp/catppuccin-gtk.zip" -d /usr/share/themes
+curl -fsSL "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.6/Bibata-Modern-Ice.tar.xz" \
+    -o "$theme_tmp/bibata.tar.xz"
+mkdir -p /usr/share/icons
+tar -xJf "$theme_tmp/bibata.tar.xz" -C /usr/share/icons
+rm -rf "$theme_tmp"
+gtk-update-icon-cache -f -t /usr/share/icons/Papirus-Dark || true
+
+echo "==> Installing Gear Lever (AppImage support, via Flatpak)"
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install -y flathub it.mijorus.gearlever || echo "Gear Lever install deferred until first boot"
+
+echo "==> Enabling services"
+systemctl enable greetd.service
+systemctl enable desktop-greeter-vt.service
+systemctl enable desktop-swapfile.service
+systemctl enable cups.service cups-browsed.service avahi-daemon.service ipp-usb.service
+systemctl set-default graphical.target
+
+echo "==> Desktop provisioning complete for $TARGET_USER"
+echo "Reboot to reach the greeter."

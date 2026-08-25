@@ -1,0 +1,147 @@
+/* Catppuccin Mocha ReGreet theme.
+ *
+ * Colours, radii, and the focus accent deliberately mirror the Noctalia lock
+ * screen: card on surface0, inputs and secondary buttons on base, mauve
+ * accent, pill inputs.
+ *
+ * ReGreet is built from source with config/greetd/regreet-layout.patch, which
+ * adds the CSS classes used below (relm4 widget names are not GTK widget
+ * names, so id selectors such as #login_button never match). */
+
+window, overlay, picture { background: transparent; }
+
+/* ---- Clock ------------------------------------------------------------- */
+/* Sizing/weight of the two clock lines comes from the Pango markup in
+ * regreet.toml; only colour and framing live here. */
+.clock {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #cdd6f4;
+}
+/* Keep the clock legible over a bright patch of wallpaper without painting a
+ * visible plate behind it. */
+.clock label {
+  background: none;
+  color: #cdd6f4;
+  text-shadow: 0 2px 6px rgba(17, 17, 27, 0.75);
+}
+
+/* ---- Login card -------------------------------------------------------- */
+.login-card {
+  background: rgba(49, 50, 68, 0.88);
+  border: 1px solid rgba(205, 214, 244, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(17, 17, 27, 0.70);
+}
+
+.greeting {
+  color: #cdd6f4;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.field-label {
+  color: #a6adc8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- Entries and combo boxes ------------------------------------------- */
+/* Only the outer widget draws the pill. GTK entries and combo boxes each wrap
+ * an inner node (text, box > button) that would otherwise repeat the frame,
+ * which nests a second outline inside the field and pushes the password
+ * peek icon outside it. */
+.field {
+  color: #cdd6f4;
+  background: #1e1e2e;
+  background-image: none;
+  border: 1px solid rgba(205, 214, 244, 0.10);
+  border-radius: 999px;
+  box-shadow: none;
+  min-height: 36px;
+  padding: 0 6px 0 14px;
+}
+.field > text, .field > box > button, .field entry, .field text {
+  background: none;
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  color: #cdd6f4;
+  min-height: 0;
+  padding: 0;
+}
+.field > box > button { padding: 0 2px; }
+/* GTK draws its own blue focus ring on entries; replace it with the lock
+ * screen's mauve outline, on the outer pill only. */
+.field:focus-within {
+  /* Adwaita draws a blue outline inside the entry; suppress the outline, not
+     just the border colour underneath it. */
+  outline: 0 solid transparent;
+  outline-color: transparent;
+  border-color: #cba6f7;
+  box-shadow: 0 0 0 2px rgba(203, 166, 247, 0.28);
+}
+.field:focus-within > text, .field > text:focus, .field text:focus-within {
+  outline: 0 solid transparent;
+  outline-color: transparent;
+}
+.field > text:focus, .field text:focus, .field entry:focus { outline: none; box-shadow: none; }
+.field selection, .field text selection { background: #cba6f7; color: #1e1e2e; }
+.field arrow { color: #a6adc8; }
+.field image, .field image.peek-icon { color: #a6adc8; min-width: 20px; margin-left: 4px; }
+
+/* ---- Buttons ----------------------------------------------------------- */
+/* Every button in the greeter is a pill. */
+button {
+  color: #cdd6f4;
+  background: #1e1e2e;
+  background-image: none;
+  border: 1px solid rgba(205, 214, 244, 0.10);
+  border-radius: 999px;
+  box-shadow: none;
+  min-height: 34px;
+  padding: 4px 12px;
+}
+button:hover { background: #313244; border-color: rgba(203, 166, 247, 0.45); }
+
+.edit-toggle { min-width: 34px; padding: 4px; border-radius: 999px; }
+.edit-toggle:checked { color: #1e1e2e; background: #b4befe; border-color: #b4befe; }
+
+.login {
+  background: #cba6f7;
+  border-radius: 999px;
+  background-image: none;
+  border-color: #cba6f7;
+  min-height: 38px;
+}
+/* The label needs the foreground colour only; giving it a background paints a
+ * square-cornered plate inside the rounded button. */
+.login label {
+  background: none;
+  color: #1e1e2e;
+  font-weight: 700;
+}
+.login:hover, .login:focus {
+  background: #ddb6f2;
+  border-color: #ddb6f2;
+}
+.login:focus-visible { outline: 2px solid rgba(203, 166, 247, 0.55); outline-offset: 3px; }
+.cancel { min-height: 38px; border-radius: 999px; }
+
+/* ---- Power controls ---------------------------------------------------- */
+.end-button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px;
+  color: #cdd6f4;
+  background: rgba(30, 30, 46, 0.88);
+  border: 1px solid rgba(205, 214, 244, 0.10);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(17, 17, 27, 0.55);
+}
+.end-button:hover { color: #1e1e2e; background: #cba6f7; border-color: #cba6f7; }
+
+infobar, infobar box { background: rgba(30, 30, 46, 0.92); border-radius: 12px; color: #cdd6f4; }

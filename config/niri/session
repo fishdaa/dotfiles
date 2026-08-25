@@ -1,0 +1,27 @@
+#!/bin/sh
+
+export XDG_CURRENT_DESKTOP=niri
+export XDG_SESSION_TYPE=wayland
+export GTK_THEME=Adwaita:dark
+export QT_QPA_PLATFORM=wayland
+export QT_QPA_PLATFORMTHEME=qt6ct
+export QT_STYLE_OVERRIDE=Fusion
+export QT_ICON_THEME=Papirus-Dark
+export XCURSOR_THEME=Bibata-Modern-Ice
+export XCURSOR_SIZE=24
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
+gsettings set org.gnome.desktop.interface gtk-theme Adwaita 2>/dev/null || true
+gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark 2>/dev/null || true
+gsettings set org.gnome.desktop.interface cursor-theme Bibata-Modern-Ice 2>/dev/null || true
+gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
+gsettings set org.gnome.desktop.interface font-name 'Adwaita Sans 10' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface monospace-font-name 'Fira Code 11' 2>/dev/null || true
+
+# Hand off to Fedora's packaged session launcher. It imports the greetd login
+# environment and starts `niri --session` through the user systemd service,
+# which is required for correct logind/DRM device ownership. Keep launcher
+# diagnostics out of the display/greeter terminal while retaining them for
+# debugging after a failed login.
+session_state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/desktop"
+mkdir -p "$session_state_dir"
+exec /usr/bin/niri-session >>"$session_state_dir/niri-session.log" 2>&1

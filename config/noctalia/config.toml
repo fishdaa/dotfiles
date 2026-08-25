@@ -1,0 +1,46 @@
+# Noctalia preset. User changes made in Noctalia Settings are stored in
+# ~/.local/state/noctalia/settings.toml and override these defaults.
+
+[shell]
+# Noctalia clamps this at 3.0; it is the only rounding knob the lock screen's
+# session buttons honour.
+corner_radius_scale = 3.0
+telemetry_enabled = false
+clipboard_enabled = true
+settings_show_advanced = true
+
+[theme]
+mode = "dark"
+source = "builtin"
+builtin = "Catppuccin"
+
+[wallpaper]
+enabled = true
+fill_mode = "crop"
+# Keep uncovered/cropped output areas aligned with Niri's compositor background
+# instead of producing a visually confusing pure-black region.
+fill_color = "#1e1e2e"
+transition_on_startup = false
+directory = "/usr/share/backgrounds/desktop"
+directory_dark = "/usr/share/backgrounds/desktop"
+
+[wallpaper.default]
+path = "/usr/share/backgrounds/desktop/midnight-arcs.png"
+
+[[control_center.shortcuts]]
+type = "wifi"
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "audio"
+
+[[control_center.shortcuts]]
+type = "notification"
+
+[[control_center.shortcuts]]
+type = "clipboard"
+
+[[control_center.shortcuts]]
+type = "session"
