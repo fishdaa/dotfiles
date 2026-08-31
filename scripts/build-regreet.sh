@@ -2,11 +2,10 @@
 set -euo pipefail
 
 output=${1:?usage: $0 /path/to/regreet-binary}
-version=0.5.0
-commit=290e6f8d65b7034c5b63bc950a20bcf8277ebe5f
+ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$ROOT_DIR/config/greetd/regreet.version"
 build_root=${REGREET_BUILD_ROOT:-${TMPDIR:-/tmp}/desktop-regreet-build}
 source_dir="$build_root/ReGreet"
-ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
 mkdir -p "$build_root"
 if [[ ! -d "$source_dir/.git" ]]; then

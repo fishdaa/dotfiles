@@ -13,6 +13,13 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
+# Every temp path this script creates is queued here and removed by a single
+# EXIT trap; a second `trap ... EXIT` would silently replace the first
+# instead of running both.
+cleanup_paths=()
+cleanup() { rm -rf "${cleanup_paths[@]}"; }
+trap cleanup EXIT
+
 # When piped straight into bash (the documented `curl | sudo bash` usage),
 # the script is read from stdin: there is no source file for BASH_SOURCE[0]
 # to point at, and no local config/ tree to install from either. Bootstrap a
@@ -22,7 +29,7 @@ if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
     ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 else
     bootstrap_dir=$(mktemp -d)
-    trap 'rm -rf "$bootstrap_dir"' EXIT
+    cleanup_paths+=("$bootstrap_dir")
     curl -fsSL https://github.com/fishdaa/dotfiles/archive/refs/heads/main.tar.gz \
         | tar -xz -C "$bootstrap_dir"
     ROOT_DIR="$bootstrap_dir/dotfiles-main"
@@ -38,14 +45,24 @@ target_home=$(getent passwd "$TARGET_USER" | cut -d: -f6)
     echo "No home directory found for $TARGET_USER" >&2
     exit 1
 }
+fedora_version=$(rpm -E %fedora)
+arch=$(uname -m)
 
 echo "==> Installing packages"
 dnf -y install $(grep -v '^#' "$ROOT_DIR/packages.txt")
 
-echo "==> Building ReGreet"
+echo "==> Installing ReGreet"
+source "$ROOT_DIR/config/greetd/regreet.version"
 regreet_binary=$(mktemp)
-trap 'rm -f "$regreet_binary"' EXIT
-"$ROOT_DIR/scripts/build-regreet.sh" "$regreet_binary"
+cleanup_paths+=("$regreet_binary")
+regreet_release_url="https://github.com/fishdaa/dotfiles/releases/download/regreet-f${fedora_version}-${arch}-v${version}-${commit:0:8}/regreet-f${fedora_version}-${arch}"
+if curl -fsSL "$regreet_release_url" -o "$regreet_binary"; then
+    echo "    using prebuilt release for Fedora ${fedora_version} ${arch}"
+    chmod 0755 "$regreet_binary"
+else
+    echo "    no matching prebuilt release; building from source"
+    "$ROOT_DIR/scripts/build-regreet.sh" "$regreet_binary"
+fi
 install -D -m 0755 "$regreet_binary" /usr/local/bin/regreet
 
 echo "==> Installing system configuration"
@@ -105,7 +122,6 @@ runuser -u "$TARGET_USER" -- env HOME="$target_home" XDG_CONFIG_HOME="$target_ho
     LC_ALL=en_US.UTF-8 xdg-user-dirs-update
 
 echo "==> Installing CachyOS kernel (Fedora kernel stays installed as fallback)"
-fedora_version=$(rpm -E %fedora)
 curl -fsSL "https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos/repo/fedora-${fedora_version}/bieszczaders-kernel-cachyos-fedora-${fedora_version}.repo" \
     -o /etc/yum.repos.d/kernel-cachyos.repo || true
 dnf -y install kernel-cachyos || echo "CachyOS kernel unavailable; Fedora kernel remains the boot kernel"

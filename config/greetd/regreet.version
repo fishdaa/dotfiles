@@ -1,0 +1,6 @@
+# Single source of truth for the ReGreet build, read by both
+# scripts/build-regreet.sh and install.sh (which uses it to name/locate the
+# prebuilt release asset). Bump commit whenever the patches in
+# config/greetd/*.patch are rebased onto a newer upstream revision.
+version=0.5.0
+commit=290e6f8d65b7034c5b63bc950a20bcf8277ebe5f

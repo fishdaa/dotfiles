@@ -27,12 +27,21 @@ close`/`open` out of order manifests as the *password* appearing rejected
 when authentication actually succeeded and SELinux killed the session after
 the fact (denied `start` on `niri.service` in `xdm_t` domain).
 
-## ReGreet build (`scripts/build-regreet.sh`)
+## ReGreet: prebuilt release, source build as fallback
 
-ReGreet is built from source, pinned to a specific tag *and* commit
-(`version`/`commit` in the script — the commit check exists because the tag
-alone doesn't guarantee a stable checkout). Two patches from
-`config/greetd/` are applied on top of pristine sources every build:
+`config/greetd/regreet.version` pins ReGreet to a specific tag *and* commit
+(the commit check exists because the tag alone doesn't guarantee a stable
+checkout) — it's the single source of truth read by both
+`scripts/build-regreet.sh` and `install.sh`.
+
+`install.sh` does **not** build ReGreet on every install. It first tries to
+download a prebuilt binary from a GitHub Release asset named
+`regreet-f<fedora_version>-<arch>` under tag
+`regreet-f<fedora_version>-<arch>-v<version>-<commit8>` (e.g.
+`regreet-f44-x86_64-v0.5.0-290e6f8d`). Only if that download fails (no
+release published for this Fedora version/arch yet) does it fall back to
+`scripts/build-regreet.sh`, which compiles ReGreet from source with two
+patches from `config/greetd/` applied on top of pristine sources:
 
 - `regreet-layout.patch`
 - `regreet-single-user.patch`
@@ -41,6 +50,15 @@ The build always starts from `git checkout --force -- src` before applying
 patches, so stale patches from a previous build can't linger. `cargo clean`
 only runs when the commit marker file is missing (a fresh commit), not on
 every invocation — normal rebuilds reuse the cargo cache.
+
+**The binary is not portable across Fedora versions** — it links against
+system glibc/gtk4/gtk4-layer-shell. Whenever `regreet.version`'s `commit`
+changes (a patch rebase) or a new Fedora version needs to be supported, run
+`scripts/release-regreet.sh` (requires `gh` authenticated with repo scope) to
+build and publish/update the matching release asset. Until that's done for a
+given Fedora version, `install.sh` transparently falls back to building from
+source on that version — nothing breaks, installs on unreleased versions are
+just slower.
 
 ## Cursor theming reaching the greeter
 
