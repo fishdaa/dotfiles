@@ -118,6 +118,13 @@ install_user_config "$ROOT_DIR/config/gtk/gtk.css" .config/gtk-3.0/gtk.css
 install_user_config "$ROOT_DIR/config/gtk/gtk.css" .config/gtk-4.0/gtk.css
 install -D -m 0644 /dev/null "$target_home/.local/state/noctalia/.setup-complete"
 chown "$TARGET_USER:$user_gid" "$target_home/.local/state/noctalia/.setup-complete"
+# `install -D` above creates any missing parent directories (.config,
+# .config/noctalia, .local/state/noctalia, ...) as root, since this script
+# runs as root; chowning the leaf files was not enough to make the target
+# user's config trees writable by that user. xdg-user-dirs-update below runs
+# as $TARGET_USER and fails to save user-dirs.dirs into a root-owned
+# .config without this.
+chown -R "$TARGET_USER:$user_gid" "$target_home/.config" "$target_home/.local"
 runuser -u "$TARGET_USER" -- env HOME="$target_home" XDG_CONFIG_HOME="$target_home/.config" \
     LC_ALL=en_US.UTF-8 xdg-user-dirs-update
 
