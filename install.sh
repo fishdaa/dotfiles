@@ -8,13 +8,27 @@
 # Idempotent: safe to re-run after pulling config changes.
 set -euo pipefail
 
-ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-TARGET_USER=${TARGET_USER:-${SUDO_USER:-}}
-
 if [[ $EUID -ne 0 ]]; then
     echo "Run as root, for example: sudo $0" >&2
     exit 1
 fi
+
+# When piped straight into bash (the documented `curl | sudo bash` usage),
+# the script is read from stdin: there is no source file for BASH_SOURCE[0]
+# to point at, and no local config/ tree to install from either. Bootstrap a
+# full checkout into a temp dir in that case; otherwise use the checkout the
+# script itself lives in.
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+    ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+else
+    bootstrap_dir=$(mktemp -d)
+    trap 'rm -rf "$bootstrap_dir"' EXIT
+    curl -fsSL https://github.com/fishdaa/dotfiles/archive/refs/heads/main.tar.gz \
+        | tar -xz -C "$bootstrap_dir"
+    ROOT_DIR="$bootstrap_dir/dotfiles-main"
+fi
+TARGET_USER=${TARGET_USER:-${SUDO_USER:-}}
+
 if [[ -z "$TARGET_USER" ]]; then
     echo "Could not determine the target user; set TARGET_USER=<name>" >&2
     exit 1
