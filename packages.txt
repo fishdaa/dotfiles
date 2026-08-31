@@ -55,6 +55,10 @@ system-config-printer
 cargo
 rust
 git
+pkgconf-pkg-config
+glib2-devel
+gtk4-devel
+gtk4-layer-shell-devel
 # Ryzen workstation support
 mesa-dri-drivers
 mesa-vulkan-drivers

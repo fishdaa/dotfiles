@@ -10,12 +10,12 @@ fit = "Cover"
 XDG_CURRENT_DESKTOP = "niri"
 XDG_SESSION_TYPE = "wayland"
 GTK_THEME = "Adwaita:dark"
-XCURSOR_THEME = "Bibata-Modern-Ice"
+XCURSOR_THEME = "Bibata-Modern-Classic"
 XCURSOR_SIZE = "24"
 
 [GTK]
 application_prefer_dark_theme = true
-cursor_theme_name = "Bibata-Modern-Ice"
+cursor_theme_name = "Bibata-Modern-Classic"
 cursor_blink = true
 font_name = "Sans 11"
 icon_theme_name = "Papirus-Dark"

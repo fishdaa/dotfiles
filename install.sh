@@ -44,11 +44,16 @@ install -D -m 0644 "$ROOT_DIR/config/greetd/regreet.toml" /etc/greetd/regreet.to
 install -D -m 0644 "$ROOT_DIR/config/greetd/regreet.css" /etc/greetd/regreet.css
 install -D -m 0755 "$ROOT_DIR/config/greetd/greeter-session.sh" /usr/local/bin/desktop-greeter-session
 install -D -m 0755 "$ROOT_DIR/config/greetd/desktop-preload.sh" /usr/local/bin/desktop-preload
+install -D -m 0644 "$ROOT_DIR/config/greetd/greetd-cursor.conf" /etc/systemd/system/greetd.service.d/cursor.conf
 install -D -m 0644 "$ROOT_DIR/config/wayland-sessions/niri.desktop" /usr/share/wayland-sessions/niri.desktop
 rm -f /usr/share/wayland-sessions/sway.desktop
 install -D -m 0755 "$ROOT_DIR/config/niri/session" /usr/local/bin/niri-session
 install -D -m 0644 "$ROOT_DIR/config/niri/config.kdl" /etc/niri/config.kdl
 install -D -m 0755 "$ROOT_DIR/config/niri/desktop-workspace-cycle.py" /usr/local/bin/desktop-workspace-cycle
+# niri prefers $XDG_CONFIG_HOME/niri/config.kdl over /etc/niri/config.kdl and
+# will silently shadow this install if one exists (e.g. auto-generated on a
+# prior first launch), so remove it to keep /etc/niri/config.kdl authoritative.
+rm -f "$target_home/.config/niri/config.kdl"
 install -D -m 0755 "$ROOT_DIR/config/noctalia/desktop-noctalia-lockscreen.py" /usr/local/bin/desktop-noctalia-lockscreen
 install -D -m 0644 "$ROOT_DIR/config/swaylock/config" /etc/desktop/swaylock.conf
 install -D -m 0644 "$ROOT_DIR/config/pam.d/swaylock" /etc/pam.d/swaylock
@@ -167,7 +172,7 @@ theme_tmp=$(mktemp -d)
 curl -fsSL "https://github.com/catppuccin/gtk/releases/download/v1.0.0-rc1/catppuccin-mocha-blue-standard+default.zip" \
     -o "$theme_tmp/catppuccin-gtk.zip"
 unzip -q -o "$theme_tmp/catppuccin-gtk.zip" -d /usr/share/themes
-curl -fsSL "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.6/Bibata-Modern-Ice.tar.xz" \
+curl -fsSL "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.6/Bibata-Modern-Classic.tar.xz" \
     -o "$theme_tmp/bibata.tar.xz"
 mkdir -p /usr/share/icons
 tar -xJf "$theme_tmp/bibata.tar.xz" -C /usr/share/icons
