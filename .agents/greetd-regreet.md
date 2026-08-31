@@ -1,5 +1,23 @@
 # greetd / ReGreet login
 
+## The `greeter` account is not created by the greetd package
+
+Fedora's `greetd` RPM only creates a `greetd` system account for the daemon
+itself (`/usr/lib/sysusers.d/greetd.conf`). It does **not** create the
+separate `greeter` account that `config/greetd/config.toml` runs the session
+as — per greetd's own upstream docs, that account is the packager/admin's
+responsibility, not greetd's. `install.sh` creates it explicitly (home
+`/var/lib/greeter`, `nologin` shell) before installing greetd's config.
+
+If this step is ever missing or skipped, `greetd.service` fails with
+`default session user 'greeter' not found` and restart-loops
+(`Restart=always` in the unit). Since `greeter-session.sh` redirects the
+session command's own stdout/stderr to `/dev/null`, this produces **no
+visible error at all** — just a blank VT with a blinking cursor after
+picking a kernel at the GRUB menu. If you ever see that, check
+`journalctl -u greetd -b` for this message before assuming it's a graphics
+or kernel problem.
+
 ## The chain
 
 `greetd` (`config/greetd/config.toml`) runs as VT 1 and launches

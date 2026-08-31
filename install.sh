@@ -77,6 +77,26 @@ else
 fi
 install -D -m 0755 "$regreet_binary" /usr/local/bin/regreet
 
+echo "==> Creating the greetd greeter session user"
+# Fedora's greetd package only creates a "greetd" system account for the
+# daemon itself, not the separate "greeter" account config/greetd/config.toml
+# runs the session as; per greetd's own docs, that account is the packager's
+# responsibility to create, not greetd's. Without it greetd.service fails
+# with "default session user 'greeter' not found" and just restart-loops
+# (Restart=always), leaving a blank VT with no visible error since
+# greeter-session.sh redirects the session command's output to /dev/null.
+if id greeter >/dev/null 2>&1; then
+    current_greeter_home=$(getent passwd greeter | cut -d: -f6)
+    if [[ "$current_greeter_home" != "/var/lib/greeter" ]]; then
+        usermod -d /var/lib/greeter greeter
+    fi
+else
+    useradd --system --no-create-home --home-dir /var/lib/greeter --shell /sbin/nologin greeter
+fi
+mkdir -p /var/lib/greeter
+chown greeter:greeter /var/lib/greeter
+chmod 0750 /var/lib/greeter
+
 echo "==> Installing system configuration"
 mkdir -p /etc/greetd /etc/desktop /etc/niri /etc/pam.d /usr/local/bin \
     /usr/lib/systemd/system /usr/share/wayland-sessions \
