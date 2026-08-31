@@ -20,19 +20,31 @@ cleanup_paths=()
 cleanup() { rm -rf "${cleanup_paths[@]}"; }
 trap cleanup EXIT
 
+# A bootstrap re-exec (below) leaves its temp checkout dir here so this
+# invocation, now running as a real file, can clean it up on exit.
+if [[ -n "${DOTFILES_BOOTSTRAP_DIR:-}" ]]; then
+    cleanup_paths+=("$DOTFILES_BOOTSTRAP_DIR")
+fi
+
 # When piped straight into bash (the documented `curl | sudo bash` usage),
 # the script is read from stdin: there is no source file for BASH_SOURCE[0]
 # to point at, and no local config/ tree to install from either. Bootstrap a
-# full checkout into a temp dir in that case; otherwise use the checkout the
-# script itself lives in.
+# full checkout into a temp dir, then re-exec from that real file instead of
+# continuing to execute from stdin: bash reads a piped script off stdin
+# lazily as it runs, so any later command that also reads stdin for its own
+# input (e.g. a package manager prompt) would otherwise consume the
+# remaining unread script text, corrupting execution with a bogus "syntax
+# error near unexpected token" partway through. Re-execing a real file, with
+# stdin detached, removes the whole class of bug rather than chasing each
+# offending command individually.
 if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
     ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 else
     bootstrap_dir=$(mktemp -d)
-    cleanup_paths+=("$bootstrap_dir")
     curl -fsSL https://github.com/fishdaa/dotfiles/archive/refs/heads/main.tar.gz \
         | tar -xz -C "$bootstrap_dir"
-    ROOT_DIR="$bootstrap_dir/dotfiles-main"
+    exec env DOTFILES_BOOTSTRAP_DIR="$bootstrap_dir" \
+        bash "$bootstrap_dir/dotfiles-main/install.sh" < /dev/null
 fi
 TARGET_USER=${TARGET_USER:-${SUDO_USER:-}}
 
