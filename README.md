@@ -24,8 +24,10 @@ applies regardless.
   `scripts/release-regreet.sh`.
 - **Theming**: Catppuccin Mocha everywhere — GTK, Qt (via qt6ct), KDE
   Frameworks apps, GTK icon theme (Papirus-Dark), Bibata-Modern-Classic
-  cursors — plus the CachyOS kernel (Fedora's kernel stays installed as a
-  fallback).
+  cursors.
+- **Kernel**: the CachyOS kernel, only when Secure Boot is off (it's
+  unsigned; Fedora's signed kernel is always kept installed and is the only
+  one installed at all when Secure Boot is on).
 - **Apps and dev tooling**: Google Chrome, VS Code, Docker CE, fnm (Node.js
   version manager, defaults to Node 24), satty (screenshot annotation), Gear
   Lever (AppImage support via Flatpak), CUPS printing.

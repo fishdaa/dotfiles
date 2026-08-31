@@ -140,10 +140,33 @@ chown -R "$TARGET_USER:$user_gid" "$target_home/.config" "$target_home/.local"
 runuser -u "$TARGET_USER" -- env HOME="$target_home" XDG_CONFIG_HOME="$target_home/.config" \
     LC_ALL=en_US.UTF-8 xdg-user-dirs-update
 
-echo "==> Installing CachyOS kernel (Fedora kernel stays installed as fallback)"
-curl -fsSL "https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos/repo/fedora-${fedora_version}/bieszczaders-kernel-cachyos-fedora-${fedora_version}.repo" \
-    -o /etc/yum.repos.d/kernel-cachyos.repo || true
-dnf -y install kernel-cachyos || echo "CachyOS kernel unavailable; Fedora kernel remains the boot kernel"
+# The CachyOS COPR kernel is not signed for Secure Boot (no MOK enrollment,
+# which needs an interactive confirmation at a firmware-level blue screen
+# this script cannot automate). Installing it under Secure Boot leaves it as
+# the new default boot entry (kernel-install picks the newest kernel), and
+# the very first boot then fails hard: shim rejects it ("bad shim
+# signature") and GRUB aborts before even reaching the initrd stage
+# ("grub_cmd_initrd: you need to load the kernel first") instead of falling
+# back to the still-signed Fedora kernel. Skip it entirely when Secure Boot
+# is on rather than leave the machine unbootable by default.
+if [[ "$(mokutil --sb-state 2>/dev/null)" == *"enabled"* ]]; then
+    echo "==> Secure Boot is enabled; skipping the CachyOS kernel (unsigned, would leave the system unable to boot by default). Fedora's signed kernel remains the only kernel installed."
+    # A previous run (before this check existed) may have already installed
+    # it and left it as the default boot entry; remove it so re-running
+    # install.sh repairs a machine already stuck on an unbootable default.
+    if rpm -q kernel-cachyos >/dev/null 2>&1; then
+        echo "    removing already-installed kernel-cachyos and resetting the default boot kernel"
+        dnf -y remove 'kernel-cachyos*' || true
+        rm -f /etc/yum.repos.d/kernel-cachyos.repo
+        latest_fedora_kernel=$(rpm -q kernel --qf '%{version}-%{release}.%{arch}\n' | sort -V | tail -1)
+        grubby --set-default "/boot/vmlinuz-${latest_fedora_kernel}" || true
+    fi
+else
+    echo "==> Installing CachyOS kernel (Fedora kernel stays installed as fallback)"
+    curl -fsSL "https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos/repo/fedora-${fedora_version}/bieszczaders-kernel-cachyos-fedora-${fedora_version}.repo" \
+        -o /etc/yum.repos.d/kernel-cachyos.repo || true
+    dnf -y install kernel-cachyos || echo "CachyOS kernel unavailable; Fedora kernel remains the boot kernel"
+fi
 
 echo "==> Installing Google Chrome"
 cat > /etc/yum.repos.d/google-chrome.repo <<'REPO'

@@ -16,6 +16,8 @@ Use the other guides by task:
   ReGreet build and its patches, and how cursor theming reaches the greeter.
 - [`theming.md`](theming.md): noctalia, GTK, Qt6ct, KDE color schemes, and
   cursor/icon theme wiring across every surface that needs it.
+- [`boot-kernel.md`](boot-kernel.md): the CachyOS kernel and why it's gated
+  on Secure Boot state.
 - [`validation.md`](validation.md): how to check the repo actually matches a
   running host, and what to test after changing something.
 
